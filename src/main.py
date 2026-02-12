@@ -18,7 +18,7 @@ Features:
 Requirements:
     pip install pillow piexif python-dateutil tkinterdnd2
 
-Author: Claude (Material Design Edition - Enhanced)
+Author: Zephyrus5929
 License: MIT
 """
 
