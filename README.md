@@ -12,7 +12,9 @@
 
 [Features](#-features) • [Quick Start](#-quick-start) • [Installation](#-installation) • [Documentation](#-documentation) • [Contributing](#-contributing)
 
+<!-- 
 <img src="https://user-images.githubusercontent.com/placeholder/screenshot.png" alt="Application Screenshot" width="800"/>
+-->
 
 *Modern Material Design 3 interface with beautiful dark theme*
 
@@ -207,12 +209,12 @@ pip3 install pillow piexif python-dateutil tkinterdnd2
 git clone https://github.com/Zephyrus5929/Google-Photos-MetdaData-Fixer.git
 cd Google-Photos-MetdaData-Fixer
 ```
-
+<!--
 **Option 2: Download directly**
 - Visit the [releases page](https://github.com/Zephyrus5929/Google-Photos-MetdaData-Fixer/releases)
 - Download the latest version
 - Extract and run
-
+-->
 ---
 
 ## 📖 Documentation
@@ -347,11 +349,12 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
 🚧 **Planned Features:**
 - HEIC/HEIF support
 - RAW file support
+<!--
 - CLI mode for automation
 - Custom metadata templates
 - Batch rename options
 - Cloud integration
-
+-->
 ---
 
 ## 🙏 Acknowledgments
@@ -413,7 +416,7 @@ If this tool helped you, consider:
 </div>
 
 ---
-
+<!--
 ## 📸 Screenshots
 
 <details>
@@ -429,7 +432,7 @@ If this tool helped you, consider:
 ![Summary](docs/images/summary.png)
 
 </details>
-
+-->
 ---
 
 <div align="center">
