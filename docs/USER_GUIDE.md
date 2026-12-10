@@ -22,7 +22,7 @@ When you export your photos and videos from Google Photos using Google Takeout, 
 
 - Import photos into other applications with correct dates
 - Preserve location data
-- Maintain photo descriptions and titles
+- Maintain photo descriptions
 - Sort and organize your media library
 
 This tool automatically finds these JSON metadata files and embeds the information back into your photos and videos, making them portable and compatible with any photo management application.
@@ -31,7 +31,7 @@ This tool automatically finds these JSON metadata files and embeds the informati
 
 ✅ **Restores timestamps** - Embeds the original photo/video capture date  
 ✅ **Preserves GPS data** - Adds location information to EXIF  
-✅ **Adds descriptions** - Includes photo titles and descriptions  
+✅ **Adds descriptions** - Includes photo descriptions  
 ✅ **Batch processing** - Handles thousands of files automatically  
 ✅ **Multiple formats** - Supports JPG, PNG, MP4, MOV, and more  
 ✅ **Safe operation** - Option to backup files before processing  
@@ -40,9 +40,9 @@ This tool automatically finds these JSON metadata files and embeds the informati
 ### What You'll Need
 
 - Your Google Takeout export (downloaded and extracted)
-- Python 3.7 or newer
+- Python 3.8 or newer
 - 5 minutes for installation
-- ExifTool (only for video files)
+- ExifTool (recommended; required for videos, HEIC, GIF, WebP and TIFF)
 
 ---
 
@@ -82,17 +82,17 @@ sudo pacman -S python python-pip
 Open a terminal/command prompt and run:
 
 ```bash
-pip install pillow piexif python-dateutil tkinterdnd2
+pip install -r requirements.txt   # run from the repository folder
 ```
 
 **If you see an error**, try:
 ```bash
-pip3 install pillow piexif python-dateutil tkinterdnd2
+python3 -m pip install -r requirements.txt
 ```
 
 ### Step 3: Install ExifTool (For Video Processing)
 
-ExifTool is optional but **required for processing video files**.
+ExifTool is recommended and **required for video files, HEIC/HEIF, GIF, WebP and TIFF**. JPEG and PNG work without it.
 
 **Windows:**
 1. Download from [exiftool.org](https://exiftool.org/)
@@ -121,7 +121,7 @@ sudo pacman -S perl-image-exiftool
 
 **Option A: Download from GitHub**
 1. Go to the [releases page](https://github.com/Zephyrus5929/Google-Photos-MetdaData-Fixer/releases)
-2. Download the latest `google-takeout-metadata-tool.py`
+2. Download the repository (or clone it, below) so you have the `src/` folder and `requirements.txt`
 
 **Option B: Clone with Git**
 ```bash
@@ -134,7 +134,7 @@ cd Google-Photos-MetdaData-Fixer
 Run the tool to verify everything is installed:
 
 ```bash
-python google-takeout-metadata-tool.py
+python src/main.py
 ```
 
 If the GUI window opens, you're ready to go! 🎉
@@ -157,7 +157,7 @@ If the GUI window opens, you're ready to go! 🎉
 
 3. **Run the Tool**
    ```bash
-   python google-takeout-metadata-tool.py
+   python src/main.py
    ```
 
 4. **Select Your Folder**
@@ -165,7 +165,7 @@ If the GUI window opens, you're ready to go! 🎉
    - The tool will scan and show how many files were found
 
 5. **Choose Options**
-   - Select "Copy to Output" and choose a destination folder
+   - Choose an output folder (or leave it empty to modify files in place)
    - Enable "Organize by year" if desired
    - Click "Start Processing"
 
@@ -193,13 +193,15 @@ Your photos are now ready with embedded metadata! 🎉
 │  📤 Output Directory (Optional)                          │
 │  [Select folder or drag & drop]         [Browse]        │
 │                                                          │
-│  ⚙️ Processing Options                                   │
-│  ☑ Scan subdirectories recursively                      │
-│  ☑ Copy files without metadata                          │
-│  ☑ Copy failed files to output                          │
-│  ☐ Organize by year (YYYY folders)                      │
+│  ⚙️ Processing Options                                 │
+│  ☑ Create backups (in-place only)                       │
+│  ☑ Copy files without metadata (output folder)          │
+│  ☑ Keep files that failed (output folder)               │
+│  ☑ Set file modified time                               │
+│  ☐ Organize by year (output folder)                     │
 │  ☐ Dry run (test without modifying)                     │
-│  ☐ Verbose logging                                      │
+│  ☐ Skip videos   ☐ Verbose logging                      │
+│  Worker threads: [6]                                    │
 │                                                          │
 │  🔍 Files Found: 0                                       │
 │  📊 Stats                                                │
@@ -228,9 +230,11 @@ Your photos are now ready with embedded metadata! 🎉
 |---------|-------------|
 | **Input Directory** | The folder containing your Google Takeout export |
 | **Output Directory** | Where processed files will be copied (leave empty for in-place) |
-| **Scan Subdirectories** | Process all folders and subfolders |
-| **Copy Without Metadata** | Copy files even if no metadata found |
-| **Copy Failed Files** | Copy files that couldn't be processed |
+| **Create backups** | In-place runs only: originals are saved under `<input>/backups/` first |
+| **Copy files without metadata** | Output folder only: copy files that have no usable JSON |
+| **Keep files that failed** | Output folder only: keep an unmodified copy of files that failed |
+| **Set file modified time** | Set each file's modified time to its capture time |
+| **Worker threads** | Number of files processed in parallel |
 | **Organize by Year** | Create YYYY folders based on photo date |
 | **Dry Run** | Test the process without making changes |
 | **Verbose Logging** | Show detailed progress for each file |
@@ -298,7 +302,7 @@ Photos-Processing/
 #### Step 4: Run the Tool
 
 ```bash
-python google-takeout-metadata-tool.py
+python src/main.py
 ```
 
 #### Step 5: Configure Input
@@ -327,24 +331,22 @@ The tool will scan and show: `Files Found: XXXX`
 #### Step 7: Choose Processing Options
 
 **Recommended settings for first-time users:**
-- ✅ Scan subdirectories recursively
 - ✅ Copy files without metadata
-- ✅ Copy failed files to output
+- ✅ Keep files that failed
 - ✅ Organize by year
 - ✅ Dry run (for first test)
 
+Subfolders are always scanned.
+
 **Settings explanation:**
 
-🔹 **Scan subdirectories recursively**
-- Processes all folders and subfolders
-- Turn off if you only want to process one specific folder
-
-🔹 **Copy files without metadata**
+🔹 **Copy files without metadata** (output folder only)
 - Includes photos/videos even if no JSON metadata exists
 - Recommended: Keep enabled to not lose any files
 
-🔹 **Copy failed files to output**
-- Copies files that couldn't be processed
+🔹 **Keep files that failed** (output folder only)
+- Keeps an unmodified copy of files that couldn't be processed
+- When off, a failed file is removed from the output folder
 - Recommended: Keep enabled for completeness
 
 🔹 **Organize by year**
@@ -463,26 +465,18 @@ Input/
 
 #### Processing Behavior Options
 
-##### Scan Subdirectories Recursively
-```
-📁 Google Photos/
-   📁 2024/          ← Will be scanned
-      📁 January/    ← Will be scanned
-         📁 Vacation/← Will be scanned
-```
-- **On:** Processes all folders and subfolders
-- **Off:** Only processes files in the selected folder
-- **Use when:** You want to process your entire export
+##### Subfolders
+All subfolders of the input folder are always scanned, and the folder structure is mirrored into the output folder (or the backup folder).
 
-##### Copy Files Without Metadata
-- **On:** Files without `.json` are still copied to output
-- **Off:** Files without `.json` are skipped
+##### Copy Files Without Metadata (output folder only)
+- **On:** Files without a usable `.json` are still copied to output
+- **Off:** Files without a usable `.json` are skipped
 - **Use when:** You want to keep your entire library together
 
-##### Copy Failed Files
-- **On:** Files that failed processing are copied anyway
-- **Off:** Failed files are not copied
-- **Use when:** You want complete library, even if some files have issues
+##### Keep Files That Failed (output folder only)
+- **On:** The unmodified copy of a file that failed processing stays in the output folder
+- **Off:** Failed files are removed from the output folder
+- **Use when:** You want a complete library, even if some files have issues
 
 ##### Organize by Year
 ```
@@ -612,9 +606,9 @@ Output: Processed/Vacation-2024/
 1. Create a folder with only video files
 2. Or use file manager to filter by video extensions
 3. Process as normal
-4. All videos will use ExifTool backend
+4. MP4/MOV/M4V use ExifTool; AVI/MKV/WebM only get their file time set
 
-**Supported formats:** MP4, MOV, AVI, M4V, MKV, WEBM
+**Supported formats:** MP4, MOV, M4V (dates + GPS via ExifTool); AVI, MKV, WEBM (only the file modified time is set)
 
 ---
 
@@ -657,7 +651,8 @@ Output/
 **Solutions:**
 1. Check JSON file names match photo names:
    - Should be: `IMG_1234.jpg` and `IMG_1234.jpg.json`
-   - Or: `IMG_1234.jpg` and `IMG_1234.json`
+   - Or the newer: `IMG_1234.jpg.supplemental-metadata.json`
+   - Names may be truncated; the tool matches on the `title` inside the JSON
 2. Enable "Copy files without metadata" to not lose files
 3. Try re-exporting from Google Takeout
 
@@ -673,7 +668,7 @@ Output/
 Install ExifTool (see [Installation](#step-3-install-exiftool-for-video-processing))
 
 **Workaround:**
-- Enable "Copy failed files to output"
+- Enable "Keep files that failed" (with an output folder)
 - Videos will be copied without metadata
 - Process them later after installing ExifTool
 
@@ -688,8 +683,7 @@ Install ExifTool (see [Installation](#step-3-install-exiftool-for-video-processi
 **Causes & Solutions:**
 
 **Too many workers:**
-- The tool auto-detects CPU cores
-- Manually reduce if needed (requires code edit)
+- Lower "Worker threads" in the Processing Options (or untick Multi-threading)
 
 **Slow disk:**
 - Use SSD instead of HDD if possible
@@ -730,30 +724,26 @@ sudo chown -R $USER:$USER /path/to/takeout
 
 ---
 
-#### Issue: "Given thumbnail is too large" error
+#### Issue: A JPEG fails with an EXIF error
 
 **Symptoms:**
-- Some JPEG files fail with this specific error
-- Occurs randomly on certain photos
+- Some JPEG files fail with an EXIF/thumbnail message (for example "Given thumbnail is too large")
+- Occurs on certain photos only
 
 **Cause:**
-- Existing EXIF data is malformed
-- Large embedded thumbnail from original export
+- The file's existing EXIF block is malformed or has an oversized thumbnail (piexif fallback only)
 
 **Solutions:**
 
-**Option 1: Strip existing EXIF first**
-```bash
-exiftool -all= photo.jpg
-```
+**Option 1: Install ExifTool (recommended)**
+- With ExifTool installed, JPEGs are written by ExifTool, which handles these files
 
-**Option 2: Use backup and retry**
-- Keep original
-- Process will attempt to handle
+**Option 2: Rely on the built-in retry**
+- Without ExifTool, the tool already retries after dropping the thumbnail and the problematic tags
 
-**Option 3: Skip these files**
-- Enable "Copy failed files"
-- Manually handle problematic files later
+**Option 3: Keep the file and fix it later**
+- Enable "Keep files that failed" (with an output folder)
+- Handle the remaining files manually
 
 ---
 
@@ -764,8 +754,8 @@ exiftool -all= photo.jpg
 - Dates don't match Google Photos
 
 **Causes:**
-- Time zone differences in JSON metadata
-- Incorrect timestamp format
+- Takeout stores capture times in UTC with no local time zone, so the tool writes UTC (tagged `+00:00` when ExifTool is used); apps that ignore the offset show UTC wall-clock time
+- The JSON has no valid `photoTakenTime.timestamp` (the file is then reported as "no metadata" rather than given a guessed date)
 
 **Solutions:**
 
@@ -859,14 +849,14 @@ ModuleNotFoundError: No module named 'piexif'
 
 **Solution:**
 ```bash
-# Install all dependencies
-pip install pillow piexif python-dateutil tkinterdnd2
+# Install all dependencies (from the repository folder)
+pip install -r requirements.txt
 
 # Or if pip doesn't work
-pip3 install pillow piexif python-dateutil tkinterdnd2
+python3 -m pip install -r requirements.txt
 
 # On Windows with multiple Python versions
-py -3 -m pip install pillow piexif python-dateutil tkinterdnd2
+py -3 -m pip install -r requirements.txt
 ```
 
 ---
@@ -905,7 +895,7 @@ A: Yes! The tool is cross-platform and works on all three operating systems.
 A: Roughly 2-10 minutes per 1,000 photos, depending on your computer speed and disk type (SSD is faster).
 
 **Q: Do I need to install anything else?**  
-A: Only ExifTool if you want to process videos. Photo processing works without it.
+A: Only ExifTool, which is recommended and required for videos, HEIC, GIF, WebP and TIFF. JPEG/PNG processing works without it.
 
 ### Processing Questions
 
@@ -923,23 +913,23 @@ A: Yes, but the tool will overwrite existing EXIF data. Use "Dry run" first to t
 
 **Q: What's the difference between metadata file patterns?**  
 A: Google Takeout creates JSON files like:
-- `photo.jpg.json` (most common)
-- `photo.json` (sometimes)
-- `photo(1).jpg.json` (duplicates)
+- `photo.jpg.json` or `photo.jpg.supplemental-metadata.json` (most common; names may be truncated)
+- `photo.jpg(1).json` (duplicates of `photo(1).jpg`)
 
-The tool automatically finds all variants.
+The tool matches them by the `title` stored inside each JSON.
 
 ### Technical Questions
 
 **Q: What file formats are supported?**  
-A: **Images:** JPG/JPEG (EXIF), PNG (text chunks)  
-**Videos:** MP4, MOV, AVI, M4V, MKV, WEBM (requires ExifTool)
+A: **Images:** JPG/JPEG, PNG (built-in writers or ExifTool); HEIC/HEIF, GIF, WebP, TIFF (ExifTool)  
+**Videos:** MP4, MOV, M4V (ExifTool); AVI, MKV, WEBM (only the file modified time is set)
 
 **Q: Where is the metadata stored?**  
 A: In the file itself:
-- JPEG: EXIF tags
-- PNG: PNG text chunks
-- Videos: XMP/QuickTime tags via ExifTool
+- JPEG/HEIC/WebP/TIFF: EXIF tags
+- PNG: EXIF chunk (+ text chunks without ExifTool)
+- GIF: XMP
+- MP4/MOV/M4V: QuickTime tags via ExifTool
 
 **Q: Does this work with RAW files?**  
 A: Not currently. The tool focuses on common formats from Google Photos exports.
@@ -953,7 +943,7 @@ A: Not through the GUI. You'd need to modify the code.
 ### Error Questions
 
 **Q: Why do I see "Given thumbnail is too large" errors?**  
-A: Some photos have oversized embedded thumbnails. Enable "Copy failed files" and optionally strip EXIF first with ExifTool.
+A: Some photos have an oversized embedded thumbnail or malformed EXIF, which only affects the built-in writer. Install ExifTool (JPEGs are then written by it) or enable "Keep files that failed" and handle the rest manually.
 
 **Q: Why aren't my video dates updating?**  
 A: Make sure ExifTool is installed and accessible in your PATH.
@@ -1052,7 +1042,7 @@ Photos-Project/
 - Good for photo apps
 
 📂 **Keep failed files separate:**
-- Enable "Copy failed files"
+- Enable "Keep files that failed"
 - Review and handle manually later
 
 ### Metadata Best Practices
@@ -1060,8 +1050,8 @@ Photos-Project/
 📝 **Understand what's embedded:**
 - Date/time of capture
 - GPS coordinates
-- Title and description
-- Camera information (if available)
+- Description (images)
+- Not embedded: titles, camera info, people tags
 
 📝 **Verify critical photos:**
 - Check important photos manually

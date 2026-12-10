@@ -8,22 +8,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- New features that are work in progress
+- `src/takeout_core.py`: GUI-free core (scan, match, plan, write) with a pytest suite in `tests/`
+- `requirements.txt` / `requirements-dev.txt`
+- Description (caption) embedding for images; HEIC/HEIF, GIF, WebP and TIFF via ExifTool
+- "Set file modified time" option
 
 ### Changed
-- Changes to existing functionality
-
-### Deprecated
-- Features that will be removed in upcoming releases
+- Sidecars are matched by the `title` inside each JSON (exact match), supporting `.supplemental-metadata.json`, truncated names, `(n)` duplicates and localized `-edited` suffixes
+- Capture time comes from `photoTakenTime.timestamp` (UTC) instead of the localized `formatted` string; stills also get an `OffsetTime*` of `+00:00`
+- Output and backup folders mirror the input structure instead of flattening
+- GPS prefers `geoData`, falling back to `geoDataExif`
+- JPEGs are written with ExifTool when available (piexif fallback keeps existing EXIF); JPEG/PNG fallbacks write via temp file + atomic replace
+- Videos use QuickTime tags; AVI/MKV/WebM only get their file time set
+- Drag & drop is optional; Python 3.8+ is the documented minimum
+- Scrollbar replaced with a styled ttk scrollbar
 
 ### Removed
-- Features that have been removed
+- `python-dateutil` dependency, the "Compare" placeholder button
 
 ### Fixed
-- Bug fixes
-
-### Security
-- Security vulnerability fixes
+- Missing/invalid timestamps no longer silently write today's date
+- Output and backup files with the same name no longer overwrite each other
+- Wrong sidecar attached via substring match (`IMG_1` vs `IMG_10`)
+- MakerNote and other EXIF tags are no longer stripped from every JPEG
+- Previous backup folders and the output folder are no longer re-scanned
+- Tkinter widgets were updated from worker threads; now queue-based on the main thread
+- ExifTool "0 files updated" counted as success; negative GPS needed Ref tags; non-ASCII paths on Windows
+- `Copy failed` option now actually controls whether failed copies are kept
+- Dry run no longer creates directories or fails PNGs in output mode
+- Stop no longer reports "Processing complete"; log wheel scrolling; log growth is capped
+- DMS rounding could overflow to 60 seconds
 
 ---
 

@@ -7,7 +7,7 @@
 *A powerful, beautiful tool to restore metadata from Google Takeout exports*
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Python 3.7+](https://img.shields.io/badge/python-3.7+-blue.svg)](https://www.python.org/downloads/)
+[![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/downloads/)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](https://github.com/Zephyrus5929/Google-Photos-MetdaData-Fixer)
 
 [Features](#-features) • [Quick Start](#-quick-start) • [Installation](#-installation) • [Documentation](#-documentation) • [Contributing](#-contributing)
@@ -48,9 +48,9 @@ This tool automatically restores all metadata from Google Takeout JSON files bac
 #### 🔄 Comprehensive Processing
 - ✅ Restores original capture dates and times
 - ✅ Embeds GPS coordinates for location tagging
-- ✅ Adds descriptions, titles, and captions
-- ✅ Preserves all available metadata
-- ✅ Handles edited photos and duplicates
+- ✅ Adds descriptions/captions
+- ✅ Leaves unrelated EXIF/camera data untouched (with ExifTool)
+- ✅ Handles edited photos, duplicates and truncated/`.supplemental-metadata` JSON names
 
 </td>
 <td width="50%">
@@ -92,8 +92,10 @@ This tool automatically restores all metadata from Google Takeout JSON files bac
 
 | Category | Formats | Notes |
 |----------|---------|-------|
-| **Photos** | JPG, JPEG, PNG | EXIF and PNG text chunk embedding |
-| **Videos** | MP4, MOV, AVI, M4V, MKV, WEBM | Requires ExifTool |
+| **Photos** | JPG, JPEG, PNG | ExifTool preferred; built-in EXIF/PNG writers are used when it is missing |
+| **Photos** | HEIC, HEIF, GIF, WebP, TIFF | Requires ExifTool |
+| **Videos** | MP4, MOV, M4V | Requires ExifTool (QuickTime date + GPS tags, written in UTC) |
+| **Videos** | AVI, MKV, WEBM | Container can't hold this metadata; only the file modified time is set |
 
 ---
 
@@ -109,10 +111,10 @@ This tool automatically restores all metadata from Google Takeout JSON files bac
 ### 2. Install Dependencies
 
 ```bash
-# Install Python packages
-pip install pillow piexif python-dateutil tkinterdnd2
+# Install Python packages (run from the repository folder)
+pip install -r requirements.txt
 
-# Install ExifTool (for videos)
+# Install ExifTool (recommended; required for videos, HEIC, GIF, WebP, TIFF)
 # Windows: Download from https://exiftool.org
 # macOS: brew install exiftool
 # Linux: sudo apt install libimage-exiftool-perl
@@ -121,7 +123,7 @@ pip install pillow piexif python-dateutil tkinterdnd2
 ### 3. Run the Tool
 
 ```bash
-python google-takeout-metadata-tool.py
+python src/main.py
 ```
 
 ### 4. Process Your Photos
@@ -155,9 +157,9 @@ Copied without metadata: 117
 
 ### Prerequisites
 
-- **Python 3.7 or higher**
+- **Python 3.8 or higher**
 - **pip** (Python package manager)
-- **ExifTool** (optional, for video processing)
+- **ExifTool** (recommended; required for videos, HEIC, GIF, WebP and TIFF)
 
 ### Detailed Installation Steps
 
@@ -166,8 +168,8 @@ Copied without metadata: 117
 ```powershell
 # Install Python from python.org (check "Add to PATH")
 
-# Install dependencies
-pip install pillow piexif python-dateutil tkinterdnd2
+# Install dependencies (from the repository folder)
+pip install -r requirements.txt
 
 # Download ExifTool
 # 1. Visit https://exiftool.org
@@ -184,8 +186,8 @@ pip install pillow piexif python-dateutil tkinterdnd2
 # Install Python and ExifTool
 brew install python exiftool
 
-# Install Python dependencies
-pip3 install pillow piexif python-dateutil tkinterdnd2
+# Install Python dependencies (from the repository folder)
+pip3 install -r requirements.txt
 ```
 
 #### Linux (Debian/Ubuntu)
@@ -198,8 +200,8 @@ sudo apt install python3 python3-pip
 # Install ExifTool
 sudo apt install libimage-exiftool-perl
 
-# Install Python dependencies
-pip3 install pillow piexif python-dateutil tkinterdnd2
+# Install Python dependencies (from the repository folder)
+pip3 install -r requirements.txt
 ```
 
 ### Download the Tool
@@ -243,7 +245,7 @@ cd Google-Photos-MetdaData-Fixer
 
 ```bash
 # Run with GUI
-python google-takeout-metadata-tool.py
+python src/main.py
 ```
 
 ### Common Workflows
@@ -278,9 +280,9 @@ Result: 2024/, 2023/, 2022/ folders
 
 | Option | Description | Recommended |
 |--------|-------------|-------------|
-| **Scan Subdirectories** | Process all folders recursively | ✅ Yes |
-| **Copy No Metadata** | Include files without JSON | ✅ Yes |
-| **Copy Failed** | Include files that failed | ✅ Yes |
+| **Copy No Metadata** | Include files without JSON (output folder only) | ✅ Yes |
+| **Keep Failed** | Keep an unmodified copy of files that failed (output folder only) | ✅ Yes |
+| **Set File Modified Time** | Also set the file's modified time to the capture time | ✅ Yes |
 | **Organize by Year** | Create YYYY folders | Optional |
 | **Dry Run** | Test without changes | ✅ First time |
 | **Verbose Logging** | Show all file progress | Small batches |
@@ -289,11 +291,11 @@ Result: 2024/, 2023/, 2022/ folders
 
 The tool embeds the following metadata from Google Takeout JSON files:
 
-- 📅 **DateTime** - Original capture date and time
-- 📍 **GPS Coordinates** - Latitude, longitude, altitude
-- 📝 **Descriptions** - Photo titles and captions
-- 📷 **Camera Info** - Device and settings (if available)
-- 👥 **People Tags** - Face recognition data (as comments)
+- 📅 **DateTime** - Original capture time from `photoTakenTime.timestamp` (UTC; stills also get a `+00:00` offset tag with ExifTool)
+- 📍 **GPS Coordinates** - Latitude, longitude, altitude (`geoData`, falling back to `geoDataExif`)
+- 📝 **Description** - The photo's description/caption (images only)
+
+Not embedded: titles, camera info and people tags.
 
 ---
 
@@ -320,7 +322,9 @@ cd Google-Photos-MetdaData-Fixer
 git checkout -b feature/your-feature-name
 
 # Make changes and test
-python google-takeout-metadata-tool.py
+pip install -r requirements-dev.txt
+pytest
+python src/main.py
 
 # Commit and push
 git add .
@@ -347,8 +351,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed guidelines.
 - Multi-threading
 
 🚧 **Planned Features:**
-- HEIC/HEIF support
 - RAW file support
+- CLI mode (the core logic now lives in the GUI-free `src/takeout_core.py`)
 <!--
 - CLI mode for automation
 - Custom metadata templates

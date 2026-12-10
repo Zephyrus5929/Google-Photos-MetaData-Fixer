@@ -161,14 +161,14 @@ git checkout -b fix/issue-number-description
 ### Prerequisites
 
 ```bash
-# Python 3.7+
+# Python 3.8+
 python --version
 
-# Install dependencies
-pip install pillow piexif python-dateutil tkinterdnd2
+# Install dependencies (including pytest)
+pip install -r requirements-dev.txt
 
-# Install development dependencies
-pip install pylint black pytest pytest-cov mypy
+# Optional extras
+pip install pylint black mypy
 ```
 
 ### Recommended Development Tools
@@ -475,29 +475,18 @@ pytest -v
 Create tests in the `tests/` directory:
 
 ```python
-# tests/test_metadata.py
+# tests/test_core.py (see the real suite in tests/)
+from datetime import datetime, timezone
 import pytest
-from pathlib import Path
-from google_takeout_tool import read_metadata, format_timestamp
+import takeout_core as core
 
-def test_read_valid_metadata():
-    """Test reading a valid metadata file."""
-    metadata_file = Path("tests/fixtures/sample.json")
-    result = read_metadata(metadata_file)
-    
-    assert result is not None
-    assert "photoTakenTime" in result
-    assert "geoData" in result
+def test_taken_time_uses_epoch_not_formatted_string():
+    raw = {"photoTakenTime": {"timestamp": "1705329000", "formatted": "garbage"}}
+    assert core.parse_taken_time(raw) == datetime(2024, 1, 15, 14, 30, tzinfo=timezone.utc)
 
-def test_format_timestamp():
-    """Test timestamp formatting."""
-    result = format_timestamp("2024-01-15T14:30:00Z")
-    assert result == "2024:01:15 14:30:00"
-
-def test_invalid_metadata_file():
-    """Test handling of invalid metadata file."""
-    result = read_metadata(Path("nonexistent.json"))
-    assert result is None
+def test_missing_timestamp_raises():
+    with pytest.raises(core.MetadataError):
+        core.parse_taken_time({})
 ```
 
 ### Test Coverage Goals

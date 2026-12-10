@@ -35,7 +35,7 @@ Yes! The tool:
 - Includes a "dry run" option to test without making changes
 - Uses standard, well-tested libraries (Pillow, piexif, ExifTool)
 - Only writes standard EXIF metadata that any photo app can read
-- Has been tested on thousands of photos
+- Has an automated test suite covering the core logic
 
 **Recommendation:** Always use copy mode and test with a small batch first.
 
@@ -53,7 +53,7 @@ Yes! This is free and open-source software released under the MIT License. You c
 - ✅ macOS (10.14+)
 - ✅ Linux (all major distributions)
 
-The tool is written in Python and works on any platform that supports Python 3.7+.
+The tool is written in Python and works on any platform that supports Python 3.8+.
 
 ### Do I need to keep the JSON files after processing?
 
@@ -69,7 +69,7 @@ After successfully processing your photos, you can delete the JSON files. The me
 ### What are the system requirements?
 
 **Minimum:**
-- Python 3.7 or newer
+- Python 3.8 or newer
 - 2GB RAM
 - 100MB free disk space (plus space for your photos)
 
@@ -110,13 +110,13 @@ sudo pacman -S python python-pip
 
 ### Do I need ExifTool?
 
-**For photos only:** No, ExifTool is optional.
+**For JPEG and PNG photos:** Recommended, not required. Without it, built-in writers are used.
 
-**For videos:** Yes, ExifTool is required to process video files.
+**For videos, HEIC/HEIF, GIF, WebP and TIFF:** Yes, ExifTool is required.
 
 Without ExifTool:
-- Photos will process normally
-- Videos will be skipped (or copied without metadata if that option is enabled)
+- JPEG and PNG photos still process (built-in writers)
+- Files that need ExifTool are reported as failed (and kept as unmodified copies only if "Keep files that failed" is on with an output folder)
 
 ### How do I install ExifTool?
 
@@ -147,13 +147,13 @@ sudo pacman -S perl-image-exiftool
 
 Try these alternatives:
 ```bash
-pip3 install pillow piexif python-dateutil tkinterdnd2
+pip install -r requirements.txt   # run from the repository folder
 
 # or
-python3 -m pip install pillow piexif python-dateutil tkinterdnd2
+python3 -m pip install -r requirements.txt
 
 # or (Windows)
-py -3 -m pip install pillow piexif python-dateutil tkinterdnd2
+py -3 -m pip install -r requirements.txt
 ```
 
 ### Can I run this without installing Python?
@@ -186,7 +186,7 @@ Not directly. The tool is a Python script that requires Python to run. However, 
 You can stop at any time using the "Stop" button. However:
 - The tool doesn't save progress between runs
 - You'll need to start fresh if you stop
-- Files already processed will show as duplicates if you reprocess
+- Reprocessing is safe: in output mode files are overwritten at the same paths
 
 **Recommendation:** Process in batches if you need to stop/resume.
 
@@ -259,7 +259,7 @@ Tests the process without making any changes:
 
 Yes! Just:
 1. Select the specific folder as your input
-2. The tool will process only that folder and its subfolders (if recursive is enabled)
+2. The tool will process only that folder and its subfolders
 
 Example:
 ```
@@ -273,28 +273,18 @@ Output: Processed/Vacation-2024/
 
 ### What metadata gets embedded?
 
-**For all files:**
-- ✅ Original capture date and time
+**For images (JPEG/PNG/HEIC/GIF/WebP/TIFF):**
+- ✅ Capture date (`DateTimeOriginal`, `CreateDate`, `ModifyDate`) plus a `+00:00` offset tag (Takeout times are UTC)
 - ✅ GPS coordinates (latitude, longitude, altitude)
-- ✅ Photo description
-- ✅ Photo title
+- ✅ Description (`ImageDescription`; with ExifTool also XMP `Description` and non-ASCII text)
 
-**For JPEG files:**
-- ✅ EXIF DateTimeOriginal
-- ✅ EXIF CreateDate
-- ✅ EXIF GPS IFD
-- ✅ EXIF ImageDescription
-- ✅ EXIF UserComment
+**For PNG without ExifTool:** an `eXIf` chunk plus text chunks (`Creation Time`, `Latitude`, `Longitude`, `Description`).
 
-**For PNG files:**
-- ✅ PNG text chunks (Creation Time, Description, Comment)
+**For MP4/MOV/M4V videos (ExifTool):** QuickTime `CreateDate`/`ModifyDate`, track and media dates, `Keys:CreationDate`, GPS coordinates.
 
-**For videos:**
-- ✅ CreateDate
-- ✅ DateTimeOriginal
-- ✅ ModifyDate
-- ✅ GPS coordinates
-- ✅ Title and description
+**For AVI/MKV/WebM:** only the file modified time is set.
+
+Titles, camera info and people tags are not embedded.
 
 ### What if a photo has no JSON metadata file?
 
@@ -310,11 +300,11 @@ The tool can handle this in several ways:
    - Not copied to output
    - Listed as "no metadata" in stats
 
-3. **Copy failed files** (if enabled)
-   - Files that fail processing are still copied
+3. **Keep files that failed** (if enabled, output folder only)
+   - Files that fail processing keep their unmodified copy in the output folder
    - Better than losing the files
 
-**Recommendation:** Enable both "Copy without metadata" and "Copy failed files" to ensure you don't lose any files.
+**Recommendation:** Enable both "Copy files without metadata" and "Keep files that failed" to ensure you don't lose any files.
 
 ### Why do some files have no metadata?
 
@@ -342,20 +332,11 @@ Yes, the tool writes new EXIF data which may overwrite existing metadata. If you
 
 ### Can I process edited photos?
 
-Yes! The tool searches for metadata files with patterns like:
-- `photo.jpg.json`
-- `photo.jpg-edited.json`
-- `photo-edited.jpg.json`
-
-Google Takeout often creates separate files for edited versions, and the tool handles these automatically.
+Yes! Google names edited copies like `photo-edited.jpg` (localized, e.g. `-bearbeitet`). They don't have their own sidecar, so the tool uses the original `photo.jpg`'s metadata.
 
 ### Are time zones handled correctly?
 
-The tool uses the timestamp from Google Takeout metadata, which includes timezone information. The date/time should be correct in your photo app as long as:
-1. Google had the correct timezone when the photo was taken
-2. Your photo app correctly interprets EXIF timestamps
-
-If dates seem off by a few hours, it's usually a timezone issue from the original export.
+The tool uses the UTC timestamp (`photoTakenTime.timestamp`) from the JSON. Google doesn't store the photo's local time zone in Takeout, so times are written as UTC and, with ExifTool, tagged with an explicit `+00:00` offset. Apps that ignore the offset tag will show UTC wall-clock time, which can differ from the local time you remember by a few hours.
 
 ---
 
@@ -365,13 +346,10 @@ If dates seem off by a few hours, it's usually a timezone issue from the origina
 
 **Solution:**
 ```bash
-pip install pillow piexif python-dateutil tkinterdnd2
+pip install -r requirements.txt   # run from the repository folder
 
 # If pip doesn't work:
-pip3 install pillow piexif python-dateutil tkinterdnd2
-
-# Or:
-python3 -m pip install pillow piexif python-dateutil tkinterdnd2
+python3 -m pip install -r requirements.txt
 ```
 
 ### "ExifTool not available" for videos
@@ -383,7 +361,7 @@ python3 -m pip install pillow piexif python-dateutil tkinterdnd2
 2. Restart the application
 3. Check by running: `exiftool -ver` in terminal
 
-**Workaround:** Enable "Copy failed files" to copy videos without metadata.
+**Workaround:** Enable "Keep files that failed" (with an output folder) to copy videos without metadata.
 
 ### Processing is very slow
 
@@ -396,23 +374,20 @@ python3 -m pip install pillow piexif python-dateutil tkinterdnd2
    - Solution: Process on local disk
 
 3. **Too many workers**
-   - Solution: May need code modification to reduce thread count
+   - Solution: Lower "Worker threads" in the Processing Options
 
 4. **Large video files**
    - Solution: This is normal, videos take longer
 
-### "Given thumbnail is too large" error
+### A JPEG fails with an EXIF / "thumbnail too large" error
 
-**Cause:** Some JPEGs have oversized embedded thumbnails.
+**Cause:** The file's existing EXIF block is malformed or has an oversized thumbnail. This only affects the built-in (piexif) writer.
 
-**Solution 1: Strip existing EXIF first**
-```bash
-exiftool -all= photo.jpg
-```
+**Solution 1: Install ExifTool** - JPEGs are then written by ExifTool.
 
-**Solution 2: Enable copy of failed files**
-- Failed files will still be copied
-- Process manually later
+**Solution 2: Keep the file**
+- Enable "Keep files that failed" (with an output folder)
+- Process the remaining files manually
 
 ### "Permission denied" errors
 
@@ -473,7 +448,7 @@ exiftool -DateTimeOriginal -CreateDate photo.jpg
 
 ### What programming language is this written in?
 
-Python 3.7+
+Python 3.8+
 
 The tool uses:
 - Tkinter for GUI
@@ -483,36 +458,28 @@ The tool uses:
 
 ### How does the tool find metadata files?
 
-It searches for multiple patterns:
-1. `{filename}.json` (e.g., `IMG_1234.jpg.json`)
-2. `{filename}-edited.json`
-3. `{name_without_extension}.json`
-4. `{name_without_extension}({number}).json`
-5. Files starting with the base name
+It indexes each folder's JSON files by the `title` stored inside them and looks the media file up by exact name, handling:
+1. `photo.jpg.json` and the newer `photo.jpg.supplemental-metadata.json` (including truncated names)
+2. Numbered duplicates: `photo(1).jpg` ↔ `photo.jpg(1).json`
+3. Edited copies: `photo-edited.jpg` (and localized suffixes) → `photo.jpg`
+4. Live Photo videos using the still image's sidecar
+5. Plain `photo.json` as a last resort
 
-This covers most Google Takeout naming conventions.
+There is no substring matching, so `IMG_1` can never pick up `IMG_10`'s metadata.
 
 ### Can I use this programmatically?
 
-Yes! The core functions can be imported and used in scripts:
+Yes! The core is GUI-free (`src/takeout_core.py`):
 
 ```python
-from google_takeout_tool import (
-    read_metadata,
-    process_jpeg_exif,
-    process_png_metadata,
-    process_video_exiftool
-)
+import sys; sys.path.insert(0, "src")
+import takeout_core as core
+from pathlib import Path
 
-# Read metadata
-metadata = read_metadata(Path("photo.jpg.json"))
-
-# Process JPEG
-success, error = process_jpeg_exif(
-    Path("photo.jpg"),
-    metadata,
-    dry_run=False
-)
+raw = core.read_metadata(Path("photo.jpg.json"))
+meta = core.extract_metadata(raw)
+tools, _ = core.Tools.detect()
+ok, message = core.embed_metadata(Path("photo.jpg"), meta, tools)
 ```
 
 See [API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md) for details.
